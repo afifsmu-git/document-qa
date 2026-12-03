@@ -1,0 +1,19 @@
+[Unit]
+Description=Document Q&A API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=document-qa
+WorkingDirectory=/opt/document-qa
+EnvironmentFile=/etc/document-qa/server.env
+ExecStart=/usr/local/bin/node /opt/document-qa/apps/server/dist/main.js
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

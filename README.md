@@ -75,3 +75,7 @@ The [CircleCI configuration](.circleci/config.yml) runs the same suite with its 
 ### Real-model verification
 
 Run the [sample questions](#sample-documents-and-expected-answers) separately with qwen2.5:1.5b. The local smoke test found the workshop opening time on page 1 and the 14-day loan period in the TXT passage. It returned insufficient evidence for the admission-price question. One local run displayed the cited PDF answer in about 1.7 seconds after the file was ready. Model and hardware performance can differ from this local measurement.
+
+## AWS demo
+
+See the [AWS deployment runbook](plan/aws-deployment.md) for EC2 setup, Atlas, HTTPS, and reviewer verification.
