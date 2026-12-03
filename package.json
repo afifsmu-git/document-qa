@@ -1,0 +1,18 @@
+{
+  "name": "project-qa",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @project-qa/web",
+    "dev:api": "npm run dev -w @project-qa/server",
+    "dev:worker": "npm run worker -w @project-qa/server",
+    "build": "npm run build --workspaces",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "mongodb": "7.2.0"
+  }
+}
