@@ -5,14 +5,14 @@ This runbook deploys the approved single-instance demo. CircleCI passed the veri
 ## 1. Confirm Free Plan and launch EC2
 
 - Sign in to the [AWS console](https://console.aws.amazon.com/) and confirm the Free Plan, available starting credit, and expiration date before creating resources. Enable MFA. The target is about 40 days online with up to US$100 in credits. Stop before the available credit is exhausted. See the [hosting budget](requirements.md#hosting-and-aws-plan).
-- Select **US East (N. Virginia)**. In **EC2 → Instances → Launch instances**, use an eligible Ubuntu Server 24.04 LTS x86_64 AMI, **m7i-flex.large**, and a **20 GiB gp3** root disk with deletion on termination. Assign one public IPv4 address. Keep this instance running across the demo window so the public address remains stable.
+- Select **US East (Ohio)**. In **EC2 → Instances → Launch instances**, use an eligible Ubuntu Server 24.04 LTS x86_64 AMI, **m7i-flex.large**, and a **20 GiB gp3** root disk with deletion on termination. Assign one public IPv4 address. Keep this instance running across the demo window so the public address remains stable.
 - Create or select an SSH key pair. Keep the private key locally. In the security group, permit TCP 22 from your current IP only and TCP 80 and 443 from the internet. Leave the API and Ollama ports out of the inbound rules.
 - Wait for the instance status checks. Record its public IPv4, instance ID, credit balance, and target shutdown date. Use the public IPv4 as the TLS identity and Atlas access-list address.
 - Sources [AWS Free Tier](https://aws.amazon.com/free/) and [EC2 eligibility](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html).
 
 ## 2. Configure Atlas and transfer the release
 
-- In MongoDB Atlas, create a **Free** deployment on AWS in N. Virginia. Under **Database Access**, create a database user with read/write access to the app database, project_qa. Under **Network Access**, add the EC2 public IPv4 as a single-host entry.
+- In MongoDB Atlas, create a **Free** deployment on AWS in Ohio. Under **Database Access**, create a database user with read/write access to the app database, project_qa. Under **Network Access**, add the EC2 public IPv4 as a single-host entry.
 - From the cluster's **Connect → Drivers** dialog, copy the Node.js connection string. Fill in the database user's password, percent-encoding reserved URI characters. Enter the finished value directly into the server environment file in step 3.
 - From the local checkout, export the reviewed commit with Git and copy the archive over SSH. Use the SSH key already saved locally.
 

@@ -30,7 +30,7 @@ Build a portfolio app that answers questions about uploaded documents and lets r
 
 ## Hosting and AWS plan
 
-Develop locally. For the portfolio review, deploy one Linux On-Demand EC2 `m7i-flex.large` in US East (N. Virginia), with a 20 GiB gp3 disk and one public IPv4 address. Serve the React build and API through one HTTPS endpoint. Protect the demo with a shared credential and bind Ollama to loopback. Use Atlas Free for the database. Keep deployment credentials and database access settings outside the repository.
+Develop locally. For the portfolio review, deploy one Linux On-Demand EC2 `m7i-flex.large` in US East (Ohio), with a 20 GiB gp3 disk and one public IPv4 address. Serve the React build and API through one HTTPS endpoint. Protect the demo with a shared credential and bind Ollama to loopback. Use Atlas Free for the database. Keep deployment credentials and database access settings outside the repository.
 
 Target **approximately 40 days online 24/7 at US$0 out of pocket**, using the initial US$100 credit on an eligible AWS Free Plan account. The baseline estimate is approximately US$99 for 40 days at US$0.096 per compute hour, US$0.005 per public IPv4 hour, and prorated storage for a 20 GiB gp3 disk. This assumes light demo traffic and no additional paid services. Confirm the initial credit balance before launch, track usage during the demo, and end the deployment before the credit is exhausted. The Free Plan ends after six months from account opening or when credits run out, whichever comes first.
 

@@ -6,3 +6,5 @@ dist/
 mongo-data/
 playwright-report/
 test-results/
+/pem/
+*.pem

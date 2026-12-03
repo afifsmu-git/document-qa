@@ -71,7 +71,7 @@ Follow the [requirements](requirements.md), [MVP scope](scope.md), and [architec
 
 **Goal** — Put the reviewed build online at a working HTTPS URL and start the credit-funded demo window.
 
-- Provision the agreed Linux EC2 m7i-flex.large in US East (N. Virginia) with a 20 GiB gp3 disk and public IPv4. Confirm the initial US$100 credit and record the launch date, credit balance, and planned shutdown date.
+- Provision the agreed Linux EC2 m7i-flex.large in US East (Ohio) with a 20 GiB gp3 disk and public IPv4. Confirm the initial US$100 credit and record the launch date, credit balance, and planned shutdown date.
 - Create the Atlas Free cluster and a database user scoped to the app. Allow the EC2 public IP and place the connection string in server-side configuration. Deploy the React build, NestJS API, worker, and Ollama.
 - Set up public-IP HTTPS with automated certificate renewal, shared reviewer access, and a loopback-only Ollama endpoint. Verify process restarts, reviewer access, and certificate renewal. Run the full fixture workflow against the deployed app.
 - Update the README with local setup and CI evidence. Record a short walkthrough showing upload, cited Q&A, and reopened history. Share the live URL and reviewer credential through separate channels.
