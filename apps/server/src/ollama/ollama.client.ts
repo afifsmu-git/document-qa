@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException, HttpException, HttpStatus } from "@nestjs/common";
+import { Injectable, ServiceUnavailableException, GatewayTimeoutException, HttpException, HttpStatus } from "@nestjs/common";
 
 const ANSWER_SCHEMA = {
   type: "object",
@@ -18,21 +18,23 @@ export class OllamaClient {
   private readonly model = process.env.OLLAMA_MODEL ?? "qwen2.5:1.5b";
   private busy = false;
 
-  async answer(question: string, evidence: EvidenceInput[]): Promise<string | null> {
+  async answer(question: string, evidence: EvidenceInput[], signal: AbortSignal): Promise<string | null> {
+    signal.throwIfAborted();
     if (this.busy) throw new HttpException("Ollama is answering another question. Try again shortly.", HttpStatus.TOO_MANY_REQUESTS);
     this.busy = true;
+    const deadline = AbortSignal.timeout(75_000);
     try {
       const response = await fetch(this.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         redirect: "error",
-        signal: AbortSignal.timeout(90_000),
+        signal: AbortSignal.any([signal, deadline]),
         body: JSON.stringify({
           model: this.model,
           stream: false,
           keep_alive: "15m",
           format: ANSWER_SCHEMA,
-          options: { temperature: 0, num_ctx: 4096, num_predict: 350 },
+          options: { temperature: 0, num_ctx: 4096, num_predict: 100 },
           messages: [
             {
               role: "system",
@@ -54,10 +56,17 @@ export class OllamaClient {
         }),
       });
       if (!response.ok) throw new Error("Model request failed.");
-      const body = await response.json().catch(() => null);
+      const body = await response.json().catch((error: unknown) => {
+        if (error instanceof SyntaxError) return null;
+        throw error;
+      });
       if (body?.done_reason === "length" || typeof body?.message?.content !== "string") return null;
       return body.message.content;
     } catch {
+      signal.throwIfAborted();
+      if (deadline.aborted) {
+        throw new GatewayTimeoutException("The model took too long. Try a shorter question or choose one document.");
+      }
       throw new ServiceUnavailableException({
         code: "MODEL_UNAVAILABLE",
         message: "Ollama is unavailable. Start it and make sure the configured model is installed.",

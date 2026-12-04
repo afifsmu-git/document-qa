@@ -12,7 +12,7 @@ function fixture(name: string) {
   return resolve("e2e", "fixtures", name);
 }
 
-async function setBehavior(page: Page, behavior: "normal" | "unavailable" | "invalid-citation") {
+async function setBehavior(page: Page, behavior: "normal" | "unavailable" | "invalid-citation" | "delayed") {
   const response = await page.request.post(`${process.env.E2E_STUB_URL}/behavior`, { data: { behavior } });
   expect(response.ok()).toBeTruthy();
 }
@@ -166,4 +166,27 @@ test("returns both requested facts when the evidence spans separate documents", 
   await expect(turn.locator("summary")).toHaveCount(2);
   await expect(turn.locator("summary").filter({ hasText: pdf })).toBeVisible();
   await expect(turn.locator("summary").filter({ hasText: sunday })).toBeVisible();
+});
+
+test("cancels a slow question and immediately frees the model for another request", async ({ page }) => {
+  await page.goto("/");
+  await upload(page, pdf);
+  await setBehavior(page, "delayed");
+  await ask(page, workshopQuestion);
+
+  const pending = async () => {
+    const response = await page.request.get(`${process.env.E2E_STUB_URL}/health`);
+    return (await response.json()).delayedRequests;
+  };
+  await expect.poll(pending).toBe(1);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect.poll(pending).toBe(0);
+  await expect(page.getByRole("textbox", { name: "Question" })).toHaveValue(workshopQuestion);
+  await expect(page.getByLabel("Question and answer")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  await setBehavior(page, "normal");
+  await page.getByRole("button", { name: "Send question" }).click();
+  await expect(page.locator(".markdown").getByText("9:30 a.m.")).toBeVisible();
+  await expect(page.getByLabel("Question and answer")).toHaveCount(1);
 });

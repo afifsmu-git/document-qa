@@ -1,7 +1,8 @@
 import { createServer } from "node:http";
 
 let behavior = "normal";
-const supportedBehaviors = ["normal", "unavailable", "invalid-citation"];
+let delayedRequests = 0;
+const supportedBehaviors = ["normal", "unavailable", "invalid-citation", "delayed"];
 const facts = [
   { question: /when .*workshop.*open|both .*opening times/i, span: "9:30 a.m." },
   { question: /both .*opening times/i, span: "11 a.m." },
@@ -21,7 +22,7 @@ async function readJson(req) {
 const server = createServer(async (req, res) => {
   try {
     if (req.method === "GET" && req.url === "/health") {
-      return respond(res, 200, { status: "ok" });
+      return respond(res, 200, { status: "ok", delayedRequests });
     }
     if (req.method === "POST" && req.url === "/behavior") {
       const body = await readJson(req);
@@ -33,6 +34,15 @@ const server = createServer(async (req, res) => {
     if (behavior === "unavailable") return respond(res, 503, { error: "Model stopped" });
 
     const request = await readJson(req);
+    if (behavior === "delayed") {
+      delayedRequests++;
+      const timer = setTimeout(() => respond(res, 503, { error: "Delayed model" }), 60_000);
+      res.once("close", () => {
+        clearTimeout(timer);
+        delayedRequests--;
+      });
+      return;
+    }
     const { question, evidence } = JSON.parse(request.messages.find((message) => message.role === "user").content);
     const ids = facts.flatMap(({ question: pattern, span }) => {
       const passage = pattern.test(question) && evidence.find(({ text }) => text.includes(span));

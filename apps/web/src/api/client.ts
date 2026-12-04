@@ -33,6 +33,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   try {
     response = await fetch(`/api${path}`, options);
   } catch {
+    options?.signal?.throwIfAborted();
     throw new Error("Could not reach the server. Try again.");
   }
   if (!response.ok) {
@@ -56,9 +57,10 @@ export const api = {
   deleteDocument: (id: string) => request<void>(`/documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
   conversations: () => request<ConversationSummary[]>("/conversations"),
   conversation: (id: string) => request<Conversation>(`/conversations/${encodeURIComponent(id)}`),
-  ask(question: string, documentId: string | null, conversationId: string | null) {
+  ask(question: string, documentId: string | null, conversationId: string | null, signal: AbortSignal) {
     return request<Conversation>("/ask", {
       method: "POST",
+      signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, documentId, conversationId }),
     });

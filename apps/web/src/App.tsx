@@ -25,6 +25,7 @@ export default function App() {
   const [chatError, setChatError] = useState("");
   const [panel, setPanel] = useState<"documents" | "history" | null>(null);
   const chatBusy = useRef(false);
+  const pendingRequest = useRef<AbortController | null>(null);
   const libraryRequest = useRef(0);
   const historyRequest = useRef(0);
   const messages = useRef<HTMLDivElement>(null);
@@ -102,19 +103,23 @@ export default function App() {
   async function ask(question: string) {
     if (chatBusy.current || !ready.length) return false;
     chatBusy.current = true;
+    const controller = new AbortController();
+    pendingRequest.current = controller;
     setPendingQuestion(question);
     setChatError("");
     try {
-      const conversation = await api.ask(question, selected || null, active?.id ?? null);
+      const conversation = await api.ask(question, selected || null, active?.id ?? null, controller.signal);
+      if (controller.signal.aborted) return false;
       setActive(conversation);
       rememberConversation(conversation.id);
       void refreshHistory();
       return true;
     } catch (failure) {
-      setChatError((failure as Error).message);
+      if (!controller.signal.aborted) setChatError((failure as Error).message);
       return false;
     } finally {
       chatBusy.current = false;
+      pendingRequest.current = null;
       setPendingQuestion("");
     }
   }
@@ -175,7 +180,7 @@ export default function App() {
               {chatError && <p role="alert" className="msg-error">{chatError}</p>}
             </div>
           </div>
-          <Composer key={active?.id ?? "new"} onSend={ask} pending={Boolean(pendingQuestion)} disabled={!ready.length || opening} />
+          <Composer key={active?.id ?? "new"} onSend={ask} onCancel={() => pendingRequest.current?.abort()} pending={Boolean(pendingQuestion)} disabled={!ready.length || opening} />
         </main>
         {panel === "history" && <aside className="sidebar history panel-open" aria-label="History">
           <h2>History</h2>
