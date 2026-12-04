@@ -78,4 +78,4 @@ Run the [sample questions](#sample-documents-and-expected-answers) separately wi
 
 ## AWS demo
 
-The live demo uses qwen3:4b-instruct-2507-q4_K_M. See the [AWS deployment runbook](plan/aws-deployment.md) for EC2 setup, Atlas, HTTPS, and reviewer verification.
+The live demo uses qwen3:4b-instruct-2507-q4_K_M. The tracked [AWS service configuration](deploy/aws/) includes the systemd units, Nginx templates, and environment template.
