@@ -53,10 +53,10 @@ test("uploads a PDF, shows a cited answer, restores history, and handles a delet
   await ask(page, workshopQuestion);
 
   const turn = page.getByLabel("Question and answer");
-  await expect(turn.getByText("9:30 a.m.", { exact: true })).toBeVisible();
+  await expect(turn.locator(".markdown").getByText("9:30 a.m.")).toBeVisible();
   const citation = turn.locator("summary").filter({ hasText: /workshop\.pdf . Page 1/ });
   await citation.click();
-  await expect(turn.getByText("The Alder Workshop opens at 9:30 a.m. on Saturdays.")).toBeVisible();
+  await expect(turn.locator("blockquote")).toContainText("The Alder Workshop opens at 9:30 a.m. on Saturdays.");
   await expect(page).toHaveURL(/\?chat=[a-f0-9]{24}$/);
 
   await page.reload();
@@ -89,7 +89,7 @@ test("limits answers to the selected ready document", async ({ page }) => {
 
   await ask(page, readingQuestion);
   const turn = page.getByLabel("Question and answer").last();
-  await expect(turn.getByText("14 days", { exact: true })).toBeVisible();
+  await expect(turn.locator(".markdown").getByText("14 days")).toBeVisible();
   await expect(turn.locator("summary")).toContainText("reading-room.txt");
   await expect(turn.locator("summary")).not.toContainText("workshop.pdf");
 });
@@ -118,7 +118,7 @@ test("keeps the question retryable when Ollama is unavailable", async ({ page })
   await setBehavior(page, "normal");
   await page.getByRole("button", { name: "Send question" }).click();
   await expect(page.getByLabel("Question and answer")).toHaveCount(1);
-  await expect(page.getByText("9:30 a.m.", { exact: true })).toBeVisible();
+  await expect(page.locator(".markdown").getByText("9:30 a.m.")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -144,6 +144,26 @@ test("supports the document drawer and keyboard submission on mobile", async ({ 
   await drawer.click();
 
   await ask(page, readingQuestion);
-  await expect(page.getByText("14 days", { exact: true })).toBeVisible();
+  await expect(page.locator(".markdown").getByText("14 days")).toBeVisible();
   await expect(page.locator("summary")).toContainText("reading-room.txt");
+});
+
+test("returns both requested facts when the evidence spans separate documents", async ({ page }) => {
+  await page.goto("/");
+  await upload(page, pdf);
+  const sunday = "workshop-sunday.txt";
+  await page.locator('input[type="file"]').setInputFiles({
+    name: sunday,
+    mimeType: "text/plain",
+    buffer: Buffer.from("Alder Workshop opens at 11 a.m. on Sundays."),
+  });
+  await expect(page.getByRole("listitem").filter({ hasText: sunday }).getByText("ready", { exact: true })).toBeVisible();
+
+  await ask(page, "What are both weekend opening times for Alder Workshop?");
+  const turn = page.getByLabel("Question and answer");
+  await expect(turn.locator(".markdown").getByText("9:30 a.m.")).toBeVisible();
+  await expect(turn.locator(".markdown").getByText("11 a.m.")).toBeVisible();
+  await expect(turn.locator("summary")).toHaveCount(2);
+  await expect(turn.locator("summary").filter({ hasText: pdf })).toBeVisible();
+  await expect(turn.locator("summary").filter({ hasText: sunday })).toBeVisible();
 });

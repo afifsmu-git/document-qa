@@ -12,7 +12,7 @@ Build a portfolio app that answers questions about uploaded documents and lets r
 | NestJS, Node.js, and TypeScript | HTTP API and background ingestion worker |
 | MongoDB | Document metadata, temporary upload bytes, searchable chunks, and conversations |
 | MongoDB Atlas Free | Hosted MongoDB for the AWS demo |
-| Ollama | Generate answers through its HTTP API, starting with `qwen2.5:1.5b` |
+| Ollama | Generate answers through its HTTP API, using `qwen2.5:1.5b` for local development and `qwen3:4b-instruct-2507-q4_K_M` on EC2 |
 | Playwright | Browser coverage of the core workflow and failure states |
 | CircleCI | Run type checking, builds, and Playwright on commits |
 | AWS EC2 | Run the React build, NestJS API, worker, and Ollama for the live demo |

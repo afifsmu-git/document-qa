@@ -12,23 +12,38 @@ function parseId(value: unknown, label: string): ObjectId {
   return new ObjectId(value);
 }
 
-function readAnswer(raw: string | null, passages: SearchPassage[]) {
+const sentenceSegmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+
+function evidenceFrom(passages: SearchPassage[]) {
+  return passages.flatMap(({ reference, text }) =>
+    Array.from(sentenceSegmenter.segment(text), ({ segment }) => ({
+      text: segment.trim(),
+      source: reference.name,
+      reference,
+    })).filter((item) => item.text),
+  );
+}
+
+function readAnswer(raw: string | null, evidence: ReturnType<typeof evidenceFrom>) {
   if (!raw) return null;
-  let result: { answer?: unknown; citations?: unknown } | null;
+  let result: { evidence?: unknown } | null;
   try {
     result = JSON.parse(raw);
   } catch {
     return null;
   }
-  if (typeof result?.answer !== "string" || !result.answer.trim() || result.answer.length > 2_500 ||
-      !Array.isArray(result.citations) || !result.citations.length || result.citations.length > passages.length ||
-      !result.citations.every((id) => Number.isInteger(id) && id >= 1 && id <= passages.length)) {
-    return null;
+  const ids = result?.evidence;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 5 ||
+      !ids.every((id) => Number.isInteger(id) && id >= 1 && id <= evidence.length)) return null;
+
+  const excerpts = new Set<string>();
+  const citations = new Map<string, SearchPassage["reference"]>();
+  for (const id of ids) {
+    const { text, reference } = evidence[id - 1];
+    excerpts.add(text);
+    citations.set(reference.chunkId.toHexString(), reference);
   }
-  const answer = result.answer.trim();
-  const cited = [...new Set<number>(result.citations)].map((id) => passages[id - 1]);
-  if (!cited.some(({ text }) => text.includes(answer))) return null;
-  return { answer, citations: cited.map(({ reference }) => reference) };
+  return { answer: [...excerpts].join("\n\n"), citations: [...citations.values()] };
 }
 
 @Injectable()
@@ -42,8 +57,9 @@ class ChatService {
   async ask(question: string, documentId: ObjectId | null, conversationId: ObjectId | null) {
     if (conversationId) await this.conversations.assertWritable(conversationId);
     const passages = await this.retrieval.search(question, documentId);
-    const result = passages.length
-      ? readAnswer(await this.ollama.answer(question, passages.map(({ text }) => text)), passages)
+    const evidence = evidenceFrom(passages);
+    const result = evidence.length
+      ? readAnswer(await this.ollama.answer(question, evidence.map(({ text, source }) => ({ text, source }))), evidence)
       : null;
     const turn: SavedTurn = result
       ? { question, documentId, outcome: "answered", ...result }

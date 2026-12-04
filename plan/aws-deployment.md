@@ -54,7 +54,7 @@ sudo install -m 0644 deploy/aws/document-qa-*.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable ollama
 sudo systemctl restart ollama
-ollama pull qwen2.5:1.5b
+ollama pull qwen3:4b-instruct-2507-q4_K_M
 sudo systemctl enable --now document-qa-api document-qa-worker
 curl --fail --retry 8 --retry-connrefused http://127.0.0.1:3000/api/health
 ```

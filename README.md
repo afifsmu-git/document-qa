@@ -48,7 +48,7 @@ The API and worker use [the server environment template](apps/server/.env.exampl
 
 The worker extracts selectable text from PDFs and reads UTF-8 TXT files. It supports PDFs up to 200 pages and extracts up to 1,000,000 characters per document within the 5 MiB upload limit. Unreadable, scanned, and password-protected PDFs receive a processing error. An interrupted job becomes eligible for another attempt when its two-minute lease expires.
 
-Questions are independent and each can target a different document. Ollama selects an exact answer span from the retrieved passages and the API verifies that span against a cited passage. The app keeps up to 100 turns per conversation and 1,000 characters per question. Saved citations resolve their excerpts from the current document library. A deleted source remains listed by name in the conversation and displays as unavailable.
+Questions are independent and each can target a different document. Ollama selects numbered source sentences from the retrieved passages. The API verifies the selected IDs and renders the original sentences with citations. Questions with several supported facts can return multiple excerpts. The app keeps up to 100 turns per conversation and 1,000 characters per question. Saved citations resolve their excerpts from the current document library. A deleted source remains listed by name in the conversation and displays as unavailable.
 
 ### Sample documents and expected answers
 
@@ -78,4 +78,4 @@ Run the [sample questions](#sample-documents-and-expected-answers) separately wi
 
 ## AWS demo
 
-See the [AWS deployment runbook](plan/aws-deployment.md) for EC2 setup, Atlas, HTTPS, and reviewer verification.
+The live demo uses qwen3:4b-instruct-2507-q4_K_M. See the [AWS deployment runbook](plan/aws-deployment.md) for EC2 setup, Atlas, HTTPS, and reviewer verification.

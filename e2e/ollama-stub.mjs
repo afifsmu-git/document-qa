@@ -3,7 +3,8 @@ import { createServer } from "node:http";
 let behavior = "normal";
 const supportedBehaviors = ["normal", "unavailable", "invalid-citation"];
 const facts = [
-  { question: /when .*workshop.*open/i, span: "9:30 a.m." },
+  { question: /when .*workshop.*open|both .*opening times/i, span: "9:30 a.m." },
+  { question: /both .*opening times/i, span: "11 a.m." },
   { question: /how long .*borrow/i, span: "14 days" },
 ];
 
@@ -32,12 +33,12 @@ const server = createServer(async (req, res) => {
     if (behavior === "unavailable") return respond(res, 503, { error: "Model stopped" });
 
     const request = await readJson(req);
-    const { question, passages } = JSON.parse(request.messages.find((message) => message.role === "user").content);
-    const fact = facts.find((item) => item.question.test(question));
-    const passage = fact && passages.find(({ text }) => text.includes(fact.span));
-    const answer = passage
-      ? { answer: fact.span, citations: [behavior === "invalid-citation" ? 999 : passage.id] }
-      : { answer: "", citations: [] };
+    const { question, evidence } = JSON.parse(request.messages.find((message) => message.role === "user").content);
+    const ids = facts.flatMap(({ question: pattern, span }) => {
+      const passage = pattern.test(question) && evidence.find(({ text }) => text.includes(span));
+      return passage ? [behavior === "invalid-citation" ? 999 : passage.id] : [];
+    });
+    const answer = { evidence: ids };
     return respond(res, 200, { message: { role: "assistant", content: JSON.stringify(answer) }, done: true });
   } catch {
     return respond(res, 400, { error: "Invalid model request" });
